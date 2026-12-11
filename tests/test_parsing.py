@@ -17,6 +17,10 @@ def encode_cf_email(value: str, key: int = 0x42) -> str:
 
 def test_decode_cloudflare_email() -> None:
     assert decode_cf_email(encode_cf_email("user@example.com")) == "user@example.com"
+    assert (
+        decode_cf_email(encode_cf_email("ユーザー@example.com"))
+        == "ユーザー@example.com"
+    )
 
 
 def test_parse_inbox_html() -> None:

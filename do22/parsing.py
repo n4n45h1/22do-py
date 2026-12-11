@@ -34,9 +34,8 @@ def decode_cf_email(encoded: str) -> str:
     if len(encoded) < 2 or len(encoded) % 2:
         return ""
     key = int(encoded[:2], 16)
-    return "".join(
-        chr(int(encoded[i : i + 2], 16) ^ key) for i in range(2, len(encoded), 2)
-    )
+    raw = bytes(int(encoded[i : i + 2], 16) ^ key for i in range(2, len(encoded), 2))
+    return raw.decode("utf-8", errors="replace")
 
 
 def replace_cloudflare_emails(html: str) -> str:
