@@ -461,6 +461,8 @@ class Do22:
         matches: list[MessageSummary] = []
 
         while True:
+            if time.monotonic() >= deadline:
+                return []
             for item in self.list_messages(email, lastime=baseline):
                 if item.message_id in seen:
                     continue
@@ -472,6 +474,7 @@ class Do22:
                 matches.append(item)
                 if len(matches) >= limit:
                     return matches
-            if time.monotonic() >= deadline:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 return []
-            time.sleep(interval)
+            time.sleep(min(interval, remaining))

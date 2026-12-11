@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Any
 
 import pytest
@@ -185,6 +186,18 @@ def test_wait_for_messages_includes_same_second_arrival() -> None:
     client.list_messages = list_messages  # type: ignore[method-assign]
     found = client.wait_for_messages("me@example.com", interval=0.01, timeout=1)
     assert [item.message_id for item in found] == ["new"]
+
+
+def test_wait_for_messages_does_not_oversleep_timeout() -> None:
+    client = Do22(session=FakeSession(), warmup=False)
+    client.list_messages = lambda *_args, **_kwargs: []  # type: ignore[method-assign]
+    started = time.perf_counter()
+    found = client.wait_for_messages(
+        "me@example.com", since=0, interval=10, timeout=0.05
+    )
+    elapsed = time.perf_counter() - started
+    assert found == []
+    assert elapsed < 1
 
 
 def test_wait_for_messages_filters_and_collects() -> None:
