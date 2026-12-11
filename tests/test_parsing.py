@@ -92,6 +92,16 @@ def test_parse_multipart_eml() -> None:
     assert parsed.attachments[0].payload == b"\x00\x01"
 
 
+def test_parse_eml_with_unknown_charset() -> None:
+    raw = (
+        b"Subject: Unknown charset\r\n"
+        b"Content-Type: text/plain; charset=x-unknown-charset\r\n"
+        b"Content-Transfer-Encoding: 8bit\r\n\r\n" + "こんにちは".encode()
+    )
+    parsed = parse_eml(raw)
+    assert parsed.text == "こんにちは"
+
+
 def test_parse_site_config_and_validate_custom_account() -> None:
     html = """
     <script>

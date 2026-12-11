@@ -174,9 +174,15 @@ def parse_eml(raw: bytes, *, include_attachments: bool = True) -> ParsedEmail:
         try:
             content = part.get_content()
         except Exception:
-            payload = part.get_payload(decode=True) or b""
-            charset = part.get_content_charset() or "utf-8"
-            content = payload.decode(charset, errors="replace")
+            payload = part.get_payload(decode=True)
+            if payload is None:
+                content = str(part.get_payload())
+            else:
+                charset = part.get_content_charset() or "utf-8"
+                try:
+                    content = payload.decode(charset, errors="replace")
+                except LookupError:
+                    content = payload.decode("utf-8", errors="replace")
         if content_type == "text/plain":
             text_parts.append(str(content))
         else:
