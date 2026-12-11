@@ -11,13 +11,15 @@ from .models import (
 )
 
 if TYPE_CHECKING:
-    from .client import Do22
+    from .client import Mail22Do
 
 
 class MailboxSession:
     """Stateful convenience wrapper for one temporary mailbox."""
 
-    def __init__(self, client: Do22, info: MailboxInfo, *, redirect: str = "") -> None:
+    def __init__(
+        self, client: Mail22Do, info: MailboxInfo, *, redirect: str = ""
+    ) -> None:
         self.client = client
         self.info = info
         self.redirect = redirect

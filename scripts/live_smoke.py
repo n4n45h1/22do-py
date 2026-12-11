@@ -1,6 +1,6 @@
-from do22 import Do22, MailboxType
+from mail22do import Mail22Do, MailboxType
 
-with Do22(language="en") as client:
+with Mail22Do(language="en") as client:
     info = client.generate(MailboxType.DOMAIN)
     print(info.email)
     mailbox = client.open_mailbox(info.email)

@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "do22-py"
+name = "22do-py"
 version = "0.1.0"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -19,14 +19,14 @@ dependencies = [
 dev = ["pytest>=8", "ruff>=0.9", "build>=1", "twine>=6"]
 
 [project.urls]
-Homepage = "https://github.com/n4n45h1/do22-py"
-Source = "https://github.com/n4n45h1/do22-py"
+Homepage = "https://github.com/n4n45h1/22do-py"
+Source = "https://github.com/n4n45h1/22do-py"
 
 [tool.setuptools.packages.find]
-include = ["do22*"]
+include = ["mail22do*"]
 
 [tool.setuptools.package-data]
-do22 = ["py.typed"]
+mail22do = ["py.typed"]
 
 [tool.ruff]
 target-version = "py310"

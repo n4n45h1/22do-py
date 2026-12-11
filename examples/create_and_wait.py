@@ -1,6 +1,6 @@
-from do22 import Do22, MailboxType
+from mail22do import Mail22Do, MailboxType
 
-with Do22(language="en") as client:
+with Mail22Do(language="en") as client:
     mailbox = client.create_mailbox(MailboxType.DOMAIN)
     print(f"Temporary address: {mailbox.email}")
 

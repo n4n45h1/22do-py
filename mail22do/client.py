@@ -46,7 +46,7 @@ _GENERATOR_PAGES = {
 }
 
 
-class Do22:
+class Mail22Do:
     """Client for the internal, browser-facing 22.do API.
 
     The client intentionally does not use 22.do's documented official API
@@ -80,7 +80,7 @@ class Do22:
         if close is not None:
             close()
 
-    def __enter__(self) -> Do22:
+    def __enter__(self) -> Mail22Do:
         return self
 
     def __exit__(self, *_args: object) -> None:

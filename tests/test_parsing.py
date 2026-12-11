@@ -1,5 +1,5 @@
-from do22.models import MailboxType
-from do22.parsing import (
+from mail22do.models import MailboxType
+from mail22do.parsing import (
     decode_cf_email,
     normalize_view_id,
     parse_content_html,
