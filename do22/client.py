@@ -447,8 +447,8 @@ class Do22:
 
         initial = self.list_messages(email, lastime=0)
         if since is None:
-            baseline = max(
-                (item.timestamp for item in initial), default=int(time.time())
+            baseline = (
+                max((item.timestamp for item in initial), default=int(time.time())) - 1
             )
             seen = {item.message_id for item in initial}
         else:

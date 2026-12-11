@@ -162,6 +162,31 @@ def test_download_eml_posts_view_id() -> None:
     )
 
 
+def test_wait_for_messages_includes_same_second_arrival() -> None:
+    client = Do22(session=FakeSession(), warmup=False)
+    batches = [
+        [MessageSummary("initial", "noise", "other", 100)],
+        [
+            MessageSummary("initial", "noise", "other", 100),
+            MessageSummary("new", "verify", "a@example.com", 100),
+        ],
+    ]
+
+    def list_messages(
+        _email: str, *, lastime: int = 0, token: object = None
+    ) -> list[MessageSummary]:
+        if not batches:
+            return []
+        if lastime == 0:
+            return batches.pop(0)
+        assert lastime == 99
+        return batches.pop(0)
+
+    client.list_messages = list_messages  # type: ignore[method-assign]
+    found = client.wait_for_messages("me@example.com", interval=0.01, timeout=1)
+    assert [item.message_id for item in found] == ["new"]
+
+
 def test_wait_for_messages_filters_and_collects() -> None:
     client = Do22(session=FakeSession(), warmup=False)
     batches = [
