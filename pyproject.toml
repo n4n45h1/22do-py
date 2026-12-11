@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "do22-py"
+version = "0.1.0"
+license = "MIT"
+license-files = ["LICENSE"]
+description = "Unofficial Python client for the internal 22.do mailbox API"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "beautifulsoup4>=4.12,<5",
+  "curl-cffi>=0.7,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9", "build>=1", "twine>=6"]
+
+[project.urls]
+Homepage = "https://github.com/n4n45h1/do22-py"
+Source = "https://github.com/n4n45h1/do22-py"
+
+[tool.setuptools.packages.find]
+include = ["do22*"]
+
+[tool.setuptools.package-data]
+do22 = ["py.typed"]
+
+[tool.ruff]
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
