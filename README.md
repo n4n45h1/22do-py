@@ -1,2 +1,115 @@
 # do22-py
-Unofficial Python wrapper for 22.do internal mailbox API
+
+[22.do](https://22.do) のブラウザ内部 API を使う非公式 Python ラッパーです。公開されている公式 API (`/api/v2`) は使いません。
+
+Python 3.10 以上。Cloudflare 対策として `curl_cffi` の Chrome フィンガープリントを利用します。
+
+## インストール
+
+```sh
+python -m pip install .
+```
+
+## クイックスタート
+
+```python
+from do22 import Do22, MailboxType
+
+with Do22(language="ja") as client:
+    mailbox = client.create_mailbox(MailboxType.DOMAIN)
+    print(mailbox.email)
+
+    messages = mailbox.wait_messages(timeout=300, interval=5)
+    if messages:
+        message = mailbox.message_content(messages[0].message_id)
+        print(message.subject)
+        print(message.parsed_eml.text)
+```
+
+既存・カスタムアドレスを開く場合:
+
+```python
+with Do22(language="en") as client:
+    mailbox = client.open_mailbox("name@linshiyou.com")
+    for message in mailbox.messages():
+        print(message.timestamp, message.sender, message.subject)
+```
+
+生成できる種類:
+
+```python
+client.create_mailbox(MailboxType.RANDOM)  # /action/mailbox/create
+client.create_mailbox(MailboxType.GMAIL)  # /action/mailbox/gmail
+client.create_mailbox(MailboxType.MICROSOFT)  # /action/mailbox/microsoft
+client.create_mailbox(MailboxType.DOMAIN)  # /action/mailbox/domain
+```
+
+## 内部エンドポイント対応表
+
+| 内部 API | メソッド |
+|---|---|
+| `POST /action/mailbox/create` | `client.generate_random()` |
+| `POST /action/mailbox/gmail` | `client.generate_gmail()` |
+| `POST /action/mailbox/microsoft` | `client.generate_microsoft()` |
+| `POST /action/mailbox/domain` | `client.generate_domain()` |
+| `POST /action/mailbox/login` | `client.login(email)` |
+| `POST /action/mailbox/account` | `client.account(email)` |
+| `POST /action/mailbox/change` | `client.change(email)` / `mailbox.change()` |
+| `POST /action/mailbox/delay` | `client.delay(email)` / `mailbox.delay()` |
+| `POST /action/mailbox/delete` | `client.delete(email)` / `mailbox.delete()` |
+| `POST /action/mailbox/applyToken` | `client.apply_token(email)` / `mailbox.token()` |
+| `POST /action/mailbox/message` | `client.list_messages(email)` / `mailbox.messages()` |
+| `POST /action/mailbox/deleteMessage` | `client.delete_message(id)` |
+| `POST /action/mailbox/download` | `client.download_eml(view_id)` |
+| `GET /{lang}/inbox/` | `client.inbox_snapshot(email)` |
+| `GET /{lang}/content/{id}` | `client.content(id)` |
+| `GET /view/{viewId}` | `client.view_html(view_id)` |
+
+未対応の内部 action が増えた場合は `client.post_action("actionName", payload)` でそのまま叩けます。
+
+## メッセージ取得
+
+`mailbox.messages(lastime=0)` は現在保存されている一覧を返します。`lastime` は内部 API の仕様どおり「その時刻より新しい」メッセージだけを返します。
+
+```python
+summary = mailbox.wait_messages(
+    timeout=180,
+    interval=5,
+    subject_contains="verification",
+)[0]
+
+content = mailbox.message_content(
+    summary.message_id,
+    include_html=True,
+    include_eml=True,
+)
+
+print(content.subject)
+print(content.view_url)
+print(content.html)  # /view/{viewId} の HTML
+print(content.raw_eml)  # RFC822 の生バイト
+print(content.parsed_eml.text)
+print(content.parsed_eml.attachments)
+```
+
+## 注意
+
+- 22.do と Cognition/Devin/このリポジトリは無関係です。内部 API は予告なく変わる可能性があります。
+- サイトの表示と同じ範囲で、利用を許可された受信メールのみを扱ってください。
+- `delete()` と `delete_message()` は取り消せません。`delete_message()` は現状、存在しない ID でも成功を返すことがあります。
+- ポーリング間隔は必要以上に短くしないでください。
+
+## 開発
+
+```sh
+python -m pip install -e '.[dev]'
+python -m ruff check .
+python -m ruff format --check .
+python -m pytest
+```
+
+実サイトを叩く最小確認は `scripts/live_smoke.py` にあります。
+
+## ライセンス
+
+MIT License. See [LICENSE](LICENSE).
