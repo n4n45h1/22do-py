@@ -92,6 +92,24 @@ def test_parse_multipart_eml() -> None:
     assert parsed.attachments[0].payload == b"\x00\x01"
 
 
+def test_parse_forwarded_email_as_attachment() -> None:
+    raw = (
+        b"Content-Type: multipart/mixed; boundary=x\r\n\r\n"
+        b"--x\r\nContent-Type: text/plain\r\n\r\nouter body\r\n"
+        b"--x\r\nContent-Type: message/rfc822\r\n"
+        b"Content-Disposition: attachment; filename=forwarded.eml\r\n\r\n"
+        b"Subject: inner\r\nContent-Type: text/plain\r\n\r\ninner body\r\n"
+        b"--x--\r\n"
+    )
+    parsed = parse_eml(raw)
+    assert parsed.text == "outer body"
+    assert "inner body" not in parsed.text
+    assert len(parsed.attachments) == 1
+    assert parsed.attachments[0].filename == "forwarded.eml"
+    assert parsed.attachments[0].content_type == "message/rfc822"
+    assert b"inner body" in parsed.attachments[0].payload
+
+
 def test_parse_eml_with_unknown_charset() -> None:
     raw = (
         b"Subject: Unknown charset\r\n"
