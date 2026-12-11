@@ -1,9 +1,9 @@
-from .client import BASE_URL, Do22
+from .client import BASE_URL, Mail22Do
 from .exceptions import (
     APIError,
     AuthenticationError,
-    Do22Error,
     HTTPError,
+    Mail22DoError,
     NotFoundError,
     ParseError,
 )
@@ -25,8 +25,8 @@ __all__ = [
     "APIError",
     "AuthenticationError",
     "BASE_URL",
-    "Do22",
-    "Do22Error",
+    "Mail22Do",
+    "Mail22DoError",
     "EmailAttachment",
     "HTTPError",
     "InboxSnapshot",

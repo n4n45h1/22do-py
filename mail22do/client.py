@@ -46,7 +46,7 @@ _GENERATOR_PAGES = {
 }
 
 
-class Do22:
+class Mail22Do:
     """Client for the internal, browser-facing 22.do API.
 
     The client intentionally does not use 22.do's documented official API
@@ -80,7 +80,7 @@ class Do22:
         if close is not None:
             close()
 
-    def __enter__(self) -> Do22:
+    def __enter__(self) -> Mail22Do:
         return self
 
     def __exit__(self, *_args: object) -> None:
@@ -447,8 +447,8 @@ class Do22:
 
         initial = self.list_messages(email, lastime=0)
         if since is None:
-            baseline = max(
-                (item.timestamp for item in initial), default=int(time.time())
+            baseline = (
+                max((item.timestamp for item in initial), default=int(time.time())) - 1
             )
             seen = {item.message_id for item in initial}
         else:
@@ -461,6 +461,8 @@ class Do22:
         matches: list[MessageSummary] = []
 
         while True:
+            if time.monotonic() >= deadline:
+                return []
             for item in self.list_messages(email, lastime=baseline):
                 if item.message_id in seen:
                     continue
@@ -472,6 +474,7 @@ class Do22:
                 matches.append(item)
                 if len(matches) >= limit:
                     return matches
-            if time.monotonic() >= deadline:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 return []
-            time.sleep(interval)
+            time.sleep(min(interval, remaining))

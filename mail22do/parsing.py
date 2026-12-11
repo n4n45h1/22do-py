@@ -34,9 +34,8 @@ def decode_cf_email(encoded: str) -> str:
     if len(encoded) < 2 or len(encoded) % 2:
         return ""
     key = int(encoded[:2], 16)
-    return "".join(
-        chr(int(encoded[i : i + 2], 16) ^ key) for i in range(2, len(encoded), 2)
-    )
+    raw = bytes(int(encoded[i : i + 2], 16) ^ key for i in range(2, len(encoded), 2))
+    return raw.decode("utf-8", errors="replace")
 
 
 def replace_cloudflare_emails(html: str) -> str:
@@ -144,30 +143,55 @@ def _join_content(parts: list[str]) -> str:
     return "\n".join(part for part in (part.strip() for part in parts) if part)
 
 
+def _is_attachment_part(part: Any) -> bool:
+    content_type = part.get_content_type()
+    filename = part.get_filename() or ""
+    return (
+        part.get_content_disposition() == "attachment"
+        or content_type == "message/rfc822"
+        or bool(filename and content_type not in {"text/plain", "text/html"})
+    )
+
+
+def _iter_content_parts(message: Any):
+    if not message.is_multipart() or _is_attachment_part(message):
+        yield message
+        return
+    for part in message.iter_parts():
+        yield from _iter_content_parts(part)
+
+
 def parse_eml(raw: bytes, *, include_attachments: bool = True) -> ParsedEmail:
     message = BytesParser(policy=policy.default).parsebytes(raw)
     text_parts: list[str] = []
     html_parts: list[str] = []
     attachments: list[EmailAttachment] = []
 
-    for part in message.walk():
-        if part.is_multipart():
-            continue
+    for part in _iter_content_parts(message):
         content_type = part.get_content_type()
-        disposition = part.get_content_disposition()
         filename = part.get_filename() or ""
-        is_attachment = disposition == "attachment" or bool(
-            filename and content_type not in {"text/plain", "text/html"}
-        )
+        is_attachment = _is_attachment_part(part)
 
         if is_attachment:
             if include_attachments:
-                payload = part.get_payload(decode=True) or b""
+                payload = part.get_payload(decode=True)
+                if payload is None:
+                    try:
+                        content = part.get_content()
+                        if hasattr(content, "as_bytes"):
+                            payload = content.as_bytes(policy=policy.default)
+                    except Exception:
+                        payload = None
                 attachments.append(
                     EmailAttachment(
-                        filename=filename, content_type=content_type, payload=payload
+                        filename=filename,
+                        content_type=content_type,
+                        payload=payload or b"",
                     )
                 )
+            continue
+
+        if part.is_multipart():
             continue
 
         if content_type not in {"text/plain", "text/html"}:
@@ -175,9 +199,15 @@ def parse_eml(raw: bytes, *, include_attachments: bool = True) -> ParsedEmail:
         try:
             content = part.get_content()
         except Exception:
-            payload = part.get_payload(decode=True) or b""
-            charset = part.get_content_charset() or "utf-8"
-            content = payload.decode(charset, errors="replace")
+            payload = part.get_payload(decode=True)
+            if payload is None:
+                content = str(part.get_payload())
+            else:
+                charset = part.get_content_charset() or "utf-8"
+                try:
+                    content = payload.decode(charset, errors="replace")
+                except LookupError:
+                    content = payload.decode("utf-8", errors="replace")
         if content_type == "text/plain":
             text_parts.append(str(content))
         else:

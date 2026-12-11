@@ -13,9 +13,9 @@ python -m pip install .
 ## クイックスタート
 
 ```python
-from do22 import Do22, MailboxType
+from mail22do import Mail22Do, MailboxType
 
-with Do22(language="ja") as client:
+with Mail22Do(language="ja") as client:
     mailbox = client.create_mailbox(MailboxType.DOMAIN)
     print(mailbox.email)
 
@@ -29,7 +29,7 @@ with Do22(language="ja") as client:
 既存・カスタムアドレスを開く場合:
 
 ```python
-with Do22(language="en") as client:
+with Mail22Do(language="en") as client:
     mailbox = client.open_mailbox("name@linshiyou.com")
     for message in mailbox.messages():
         print(message.timestamp, message.sender, message.subject)

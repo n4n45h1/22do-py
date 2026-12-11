@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Any
 
 import pytest
 
-from do22 import APIError, Do22, MailboxType, MessageSummary
+from mail22do import APIError, Mail22Do, MailboxType, MessageSummary
 
 
 class FakeResponse:
@@ -75,7 +76,7 @@ def test_generate_uses_internal_endpoint() -> None:
         )
 
     session.post_handler = post_handler
-    client = Do22(session=session, warmup=False)
+    client = Mail22Do(session=session, warmup=False)
     info = client.generate(MailboxType.GMAIL)
     assert info.email == "user@gmail.com"
     assert info.type == "gmail"
@@ -83,7 +84,7 @@ def test_generate_uses_internal_endpoint() -> None:
 
 def test_post_action_accepts_mailbox_prefix() -> None:
     session = FakeSession()
-    client = Do22(session=session, warmup=False)
+    client = Mail22Do(session=session, warmup=False)
     client.post_action("mailbox/login", {"email": "me@example.com"})
     assert session.posts[0]["url"] == "https://22.do/action/mailbox/login"
 
@@ -119,7 +120,7 @@ def test_apply_token_and_list_messages() -> None:
         raise AssertionError(url)
 
     session.post_handler = post_handler
-    client = Do22(session=session, warmup=False)
+    client = Mail22Do(session=session, warmup=False)
     messages = client.list_messages("me@example.com", lastime=10)
     assert messages == [
         MessageSummary(
@@ -139,7 +140,7 @@ def test_action_error_raises_api_error() -> None:
     session.post_handler = lambda *_args, **_kwargs: FakeResponse(
         {"status": False, "msg": "Invalid uuid"}
     )
-    client = Do22(session=session, warmup=False)
+    client = Mail22Do(session=session, warmup=False)
     with pytest.raises(APIError, match="Invalid uuid"):
         client.apply_token("me@example.com", uuid="bad")
 
@@ -155,15 +156,52 @@ def test_download_eml_posts_view_id() -> None:
         )
 
     session.post_handler = post_handler
-    client = Do22(session=session, warmup=False)
+    client = Mail22Do(session=session, warmup=False)
     assert (
         client.download_eml("https://22.do/view/view-token")
         == b"Subject: x\r\n\r\nbody"
     )
 
 
+def test_wait_for_messages_includes_same_second_arrival() -> None:
+    client = Mail22Do(session=FakeSession(), warmup=False)
+    batches = [
+        [MessageSummary("initial", "noise", "other", 100)],
+        [
+            MessageSummary("initial", "noise", "other", 100),
+            MessageSummary("new", "verify", "a@example.com", 100),
+        ],
+    ]
+
+    def list_messages(
+        _email: str, *, lastime: int = 0, token: object = None
+    ) -> list[MessageSummary]:
+        if not batches:
+            return []
+        if lastime == 0:
+            return batches.pop(0)
+        assert lastime == 99
+        return batches.pop(0)
+
+    client.list_messages = list_messages  # type: ignore[method-assign]
+    found = client.wait_for_messages("me@example.com", interval=0.01, timeout=1)
+    assert [item.message_id for item in found] == ["new"]
+
+
+def test_wait_for_messages_does_not_oversleep_timeout() -> None:
+    client = Mail22Do(session=FakeSession(), warmup=False)
+    client.list_messages = lambda *_args, **_kwargs: []  # type: ignore[method-assign]
+    started = time.perf_counter()
+    found = client.wait_for_messages(
+        "me@example.com", since=0, interval=10, timeout=0.05
+    )
+    elapsed = time.perf_counter() - started
+    assert found == []
+    assert elapsed < 1
+
+
 def test_wait_for_messages_filters_and_collects() -> None:
-    client = Do22(session=FakeSession(), warmup=False)
+    client = Mail22Do(session=FakeSession(), warmup=False)
     batches = [
         [],
         [

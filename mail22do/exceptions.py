@@ -3,18 +3,18 @@ from __future__ import annotations
 from typing import Any
 
 
-class Do22Error(Exception):
-    """Base exception for do22."""
+class Mail22DoError(Exception):
+    """Base exception for mail22do."""
 
 
-class HTTPError(Do22Error):
+class HTTPError(Mail22DoError):
     def __init__(self, status_code: int, message: str, *, body: str = "") -> None:
         super().__init__(f"HTTP {status_code}: {message}")
         self.status_code = status_code
         self.body = body
 
 
-class APIError(Do22Error):
+class APIError(Mail22DoError):
     def __init__(
         self,
         message: str,
@@ -35,5 +35,5 @@ class NotFoundError(HTTPError):
     """The requested page or message does not exist."""
 
 
-class ParseError(Do22Error):
+class ParseError(Mail22DoError):
     """A 22.do HTML page did not have the expected structure."""
