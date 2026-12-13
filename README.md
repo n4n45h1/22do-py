@@ -44,6 +44,31 @@ client.create_mailbox(MailboxType.MICROSOFT)  # /action/mailbox/microsoft
 client.create_mailbox(MailboxType.DOMAIN)  # /action/mailbox/domain
 ```
 
+## Roamless 自動登録
+
+HAR で確認した Roamless の新規登録・メール認証・ログイン・プロフィール更新・eSIM/SIP 取得を自動化する例です。22.do の `MailboxType.GMAIL` と [AnySolver](https://anysolver.com) の reCAPTCHA Enterprise 解決を使います。
+
+```sh
+export ANYSOLVER='your-anysolver-key'
+python scripts/roamless_signup.py --flow web --redact
+```
+
+通常の JSON 出力にはアカウントパスワード、ログイントークン、eSIM 有効化コード、SIP パスワードが含まれます。`--redact` はログやCI向けにそれらを伏せます。
+
+```python
+from mail22do import AnySolver, Mail22Do, create_roamless_account
+
+with Mail22Do(language="en") as mail, AnySolver("key") as solver:
+    account = create_roamless_account(
+        mail_client=mail,
+        solver=solver,
+        flow="web",  # iOS HAR の完全再現ではなく、AnySolver 対応の Web Enterprise 経路
+    )
+    print(account.email, account.esim.get("iccid"))
+```
+
+`flow="ios"` は HAR の iOS メタデータとモバイル reCAPTCHA キーを使いますが、AnySolver の mobile task は現状 Android のみ対応なので未保証です。`web` は登録時 `LOGIN`、ログイン時 `authenticateWithPassword` の action を使います。
+
 ## 内部エンドポイント対応表
 
 | 内部 API | メソッド |
